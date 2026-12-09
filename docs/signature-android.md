@@ -1,6 +1,6 @@
 # Signature Android durable de Vela
 
-Vela 2.11.0 (versionCode 42) utilise une clé PKCS#12 dédiée, alias `vela`. Son certificat public est enregistré dans `android/signing-certificate.sha256`. Les builds release exigent la clé et les variables de signature ; ils ne fabriquent pas de nouvelle clé. Le script `scripts/verify-apk-signature.mjs` refuse une APK dont le certificat ne correspond pas à cette empreinte.
+Vela 2.11.1 (versionCode 43) utilise une clé PKCS#12 dédiée, alias `vela`. Son certificat public est enregistré dans `android/signing-certificate.sha256`. Les builds release exigent la clé et les variables de signature ; ils ne fabriquent pas de nouvelle clé. Le script `scripts/verify-apk-signature.mjs` refuse une APK dont le certificat ne correspond pas à cette empreinte.
 
 Le champ `certificateSha256` de `public/release-stable.json` est informatif : l’application ne le compare à rien à l’installation. Le vrai contrôle est la signature Android vérifiée par le système au moment de l’installation, ainsi que le script `verify-apk-signature.mjs` exécuté lors du build. Ne jamais modifier l’empreinte attendue pour faire accepter un certificat inconnu.
 
