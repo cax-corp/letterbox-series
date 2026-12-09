@@ -94,6 +94,9 @@ export function useCloudBackup(
             handler.current(account, data);
           })
           .catch((error) => {
+            // Let the next check() retry the restore instead of leaving
+            // a fresh device empty after one transient failure.
+            restored = false;
             if (active.current === account)
               setLocalIssue(explainSyncError(error));
           });

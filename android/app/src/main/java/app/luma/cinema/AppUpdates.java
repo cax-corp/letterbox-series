@@ -44,12 +44,14 @@ final class AppUpdates {
     static synchronized JSONObject check(Context c,boolean force) throws Exception {
         SharedPreferences preferences=prefs(c);long now=System.currentTimeMillis();
         if(!force&&now-preferences.getLong("lastAttempt",0)<24*3600000L)return latest(c);
-        preferences.edit().putLong("lastAttempt",now).apply();
         HttpURLConnection connection=(HttpURLConnection)new URL(BASE+MANIFEST).openConnection();
-        connection.setConnectTimeout(8000);connection.setReadTimeout(8000);connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(8000);connection.setReadTimeout(8000);connection.setInstanceFollowRedirects(true);
         String etag=preferences.getString("etag","");if(!etag.isEmpty()&&latest(c).has("apk"))connection.setRequestProperty("If-None-Match",etag);
         try{
             int status=connection.getResponseCode();
+            // Only a completed attempt consumes the 24 h slot: a failed
+            // check must not delay the next discovery by a whole day.
+            preferences.edit().putLong("lastAttempt",now).apply();
             if(status==HttpURLConnection.HTTP_NOT_MODIFIED){preferences.edit().putLong("lastSuccess",now).apply();JSONObject saved=latest(c);notifyIfNeeded(c,saved);return saved;}
             if(status!=200)throw new IllegalStateException("Update check unavailable");
             ByteArrayOutputStream output=new ByteArrayOutputStream();

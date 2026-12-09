@@ -140,6 +140,16 @@ export function createBackupService(runtime: Runtime) {
         // Preserve edits made while the request was in flight. They remain pending for the next backup.
         const merged = mergeCollections(runtime.read(account), result.library);
         runtime.write(account, merged);
+        // The collection itself is saved: record the success now, so a
+        // failure in the secondary profile/preference syncs below cannot
+        // mark the whole backup as failed and retry it forever.
+        save(account, {
+          ...state(account),
+          lastSuccess: runtime.now(),
+          retryAt: 0,
+          failures: 0,
+          issue: null,
+        });
         if (runtime.afterSync) await runtime.afterSync(account);
         const current = state(account);
         const done = save(account, {

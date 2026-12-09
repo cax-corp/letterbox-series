@@ -134,6 +134,7 @@ import {
   cloud,
   empty,
   getConfig,
+  mergeCollections,
   read,
   parseCollection,
   saveConfig,
@@ -1893,7 +1894,9 @@ function App() {
                       if (!file) return;
                       try {
                         const data = parseCollection(await file.text());
-                        const merged = { ...local.current, ...data };
+                        // Merge by date: an imported entry must not
+                        // overwrite a newer local one.
+                        const merged = mergeCollections(local.current, data);
                         write(merged, user?.id);
                         setLibrary(merged);
                         local.current = merged;

@@ -2,6 +2,8 @@
 
 Vela 2.11.0 (versionCode 42) utilise une clé PKCS#12 dédiée, alias `vela`. Son certificat public est enregistré dans `android/signing-certificate.sha256`. Les builds release exigent la clé et les variables de signature ; ils ne fabriquent pas de nouvelle clé. Le script `scripts/verify-apk-signature.mjs` refuse une APK dont le certificat ne correspond pas à cette empreinte.
 
+Le champ `certificateSha256` de `public/release-stable.json` est informatif : l’application ne le compare à rien à l’installation. Le vrai contrôle est la signature Android vérifiée par le système au moment de l’installation, ainsi que le script `verify-apk-signature.mjs` exécuté lors du build. Ne jamais modifier l’empreinte attendue pour faire accepter un certificat inconnu.
+
 La clé privée et son mot de passe sont des sauvegardes privées à conserver séparément hors du dépôt public et de la seule machine Cloud. Les fichiers `.p12`, `.pfx`, `.jks` et `.keystore` sont ignorés par Git. L’empreinte publique n’est pas la clé et ne permet pas de la reconstruire.
 
 ## Transition depuis 2.10.1

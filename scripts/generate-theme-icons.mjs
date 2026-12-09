@@ -51,10 +51,20 @@ let xml = readFileSync(manifest, "utf8");
 const aliases = themes.map((p) => `        <activity-alias android:name=".Launcher${cap(p.id)}" android:targetActivity=".MainActivity" android:enabled="${p.id === "blue"}" android:exported="true" android:label="@string/app_name" android:icon="@mipmap/vela_${p.id}" android:roundIcon="@mipmap/vela_${p.id}">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity-alias>`).join("\n");
-xml = xml.replace(/        <!-- theme-launcher-aliases:start -->[\s\S]*?        <!-- theme-launcher-aliases:end -->/, `        <!-- theme-launcher-aliases:start -->\n${aliases}\n        <!-- theme-launcher-aliases:end -->`);
+const aliasPattern =
+  /        <!-- theme-launcher-aliases:start -->[\s\S]*?        <!-- theme-launcher-aliases:end -->/;
+if (!aliasPattern.test(xml))
+  throw new Error(
+    "theme-launcher-aliases markers not found in AndroidManifest.xml",
+  );
+xml = xml.replace(
+  aliasPattern,
+  `        <!-- theme-launcher-aliases:start -->\n${aliases}\n        <!-- theme-launcher-aliases:end -->`,
+);
 writeFileSync(manifest, xml);
 // The fallback application/splash resources share the default blue preset.
-write(`${res}/drawable/vela_foreground.xml`, vector(themes[0]));
-write(`${res}/mipmap-anydpi/vela.xml`, vector(themes[0], true));
+const blue = themes.find((p) => p.id === "blue") || themes[0];
+write(`${res}/drawable/vela_foreground.xml`, vector(blue));
+write(`${res}/mipmap-anydpi/vela.xml`, vector(blue, true));
 write("public/icon.svg", readFileSync(path.join(root, "public/brand/themes/blue.svg"), "utf8").trim());
 console.log(`Generated ${themes.length} web and Android theme icons.`);

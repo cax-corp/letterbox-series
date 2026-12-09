@@ -3,6 +3,7 @@ import type { Suggestion } from "./recommendations";
 export const localDay = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const prefix = "luma-feed-seen-v2:";
+let lastSweepDay = "";
 type Ledger = { ids: string[]; aliases: string[]; trail?: Title[] };
 const memory = new Map<string, Ledger>();
 const normal = (value: string) =>
@@ -110,9 +111,14 @@ export function rememberSuggestion(
   memory.set(key, ledger);
   try {
     localStorage.setItem(key, JSON.stringify(ledger));
-    for (const previous of Object.keys(localStorage))
-      if (previous.startsWith(prefix + account + ":") && previous !== key)
-        localStorage.removeItem(previous);
+    // Sweeping previous days once a day is enough; doing it on every
+    // impression scanned the whole localStorage for each card shown.
+    if (lastSweepDay !== day) {
+      lastSweepDay = day;
+      for (const previous of Object.keys(localStorage))
+        if (previous.startsWith(prefix + account + ":") && previous !== key)
+          localStorage.removeItem(previous);
+    }
     if (!old.ids.includes(id) && typeof window !== "undefined")
       window.dispatchEvent(new Event("luma-feed-impression"));
     return true;

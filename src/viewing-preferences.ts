@@ -20,7 +20,8 @@ export function localizedCountries() {
   }
   return result;
 }
-export const countries = localizedCountries();
+// Call localizedCountries() at render time instead of exporting a frozen
+// list: the module-level list kept the language of the first load.
 export type ViewingPreferences = {
   version: 1;
   country: string;
@@ -91,8 +92,8 @@ export async function syncViewingPreferences(account: string) {
       const chosen = read(account, remote);
       localStorage.setItem(key(account), JSON.stringify(chosen));
       if (
-        !chosen.country ||
-        (remote && Date.parse(chosen.updated) <= Date.parse(remote.updated))
+        chosen.updated === emptyViewing.updated ||
+        (remote && Date.parse(remote.updated) >= Date.parse(chosen.updated))
       )
         break;
       const config = getConfig();

@@ -1,6 +1,7 @@
 import { readRemoteUser } from "./remote-user";
 import { t as tr } from "./i18n";
 import { cloud, getConfig } from "./store";
+import { canonicalJson } from "./library-manifest";
 import { uploadProfilePhoto } from "./profile-photo";
 import {
   newerProfile,
@@ -33,7 +34,7 @@ export function hydrateProfile(account: string, value: unknown) {
   if (
     chosen === remote ||
     (local.profile.updated === remote.updated &&
-      JSON.stringify(local.profile) === JSON.stringify(remote))
+      canonicalJson(local.profile) === canonicalJson(remote))
   )
     writeProfileRecord(account, { profile: chosen, synced: remote.updated });
 }
@@ -71,7 +72,7 @@ export async function syncUserProfile(
         return;
       }
       if (!profilePending(local)) return;
-      if (remote && JSON.stringify(remote) === JSON.stringify(local.profile)) {
+      if (remote && canonicalJson(remote) === canonicalJson(local.profile)) {
         writeProfileRecord(account, {
           profile: local.profile,
           synced: remote.updated,
@@ -100,7 +101,7 @@ export async function syncUserProfile(
       const confirmed = validateProfile(
         result.user.user_metadata?.vela_profile,
       );
-      if (!confirmed || JSON.stringify(confirmed) !== JSON.stringify(sent))
+      if (!confirmed || canonicalJson(confirmed) !== canonicalJson(sent))
         throw new Error(tr("Le profil n’a pas pu être confirmé par Supabase."));
       const latest = readCurrentProfile(account);
       writeProfileRecord(account, {

@@ -235,11 +235,24 @@ export async function sync(
         !remote[entry.title.id] ||
         canonical(entry) !== canonical(remote[entry.title.id]),
     );
-    for (let offset = 0; offset < changed.length; offset += 100) {
-      const { error } = await client
+    // Entries over the SQL entry_size limit (200 000 bytes) can never be
+    // stored: skip them instead of letting one oversized row block the
+    // whole synchronisation.
+    const failed: string[] = [];
+    const byteSize = (entry: Entry) =>
+      new TextEncoder().encode(JSON.stringify(entry)).length;
+    const sendable = changed.filter((entry) => {
+      if (byteSize(entry) > 200000) {
+        failed.push(entry.title.id);
+        return false;
+      }
+      return true;
+    });
+    const upload = (entries: Entry[]) =>
+      client
         .from("library")
         .upsert(
-          changed.slice(offset, offset + 100).map((entry) => ({
+          entries.map((entry) => ({
             user_id: user,
             title_id: entry.title.id,
             entry,
@@ -248,9 +261,33 @@ export async function sync(
         )
         .abortSignal(controller.signal)
         .retry(false);
-      if (error) throw error;
+    // A row-level rejection (check constraint, value too long) only affects
+    // the rows it names: retry those one by one and skip the ones that
+    // still fail. Any other error (network, server, auth) aborts the whole
+    // synchronisation, so a partial backup is never validated.
+    const rowLevel = (error: { code?: string | null; message?: string }) =>
+      Boolean(
+        error &&
+          (error.code?.startsWith("22") ||
+            error.code?.startsWith("23") ||
+            /check constraint/i.test(error.message || "")),
+      );
+    for (let offset = 0; offset < sendable.length; offset += 100) {
+      const batch = sendable.slice(offset, offset + 100);
+      const { error } = await upload(batch);
+      if (!error) continue;
+      if (!rowLevel(error)) throw error;
+      for (const entry of batch) {
+        const { error: entryError } = await upload([entry]);
+        if (entryError) failed.push(entry.title.id);
+      }
     }
-    return { library: merged, uploaded: changed.length };
+    if (failed.length)
+      console.warn(
+        tr("Certaines entrées n’ont pas pu être sauvegardées."),
+        failed,
+      );
+    return { library: merged, uploaded: changed.length - failed.length };
   } finally {
     clearTimeout(timeout);
   }

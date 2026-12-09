@@ -96,7 +96,15 @@ export class LocalRanker {
         return;
       }
       const id = ++this.sequence;
-      const cancel = () => this.dispose();
+      // Cancelling one job must not kill the shared worker and the other
+      // jobs: remove and reject only this job.
+      const cancel = () => {
+        const job = this.pending.get(id);
+        if (!job) return;
+        this.pending.delete(id);
+        job.cleanup();
+        job.reject(aborted());
+      };
       this.pending.set(id, {
         resolve,
         reject,

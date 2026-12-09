@@ -272,12 +272,22 @@ export function useDiscoveryPreferences(user: User | null) {
         setError("");
       }
     })().catch(() => {
-      if (!c.signal.aborted)
+      if (!c.signal.aborted) {
+        // Degraded mode: keep the feed usable with the cached saga ids
+        // instead of blocking it entirely when resolution fails offline.
+        setSagaState({
+          key: sagasKey,
+          ids: new Set(
+            value.sagas.flatMap((s) => readSaga(s.id)?.ids || []),
+          ),
+          ready: true,
+        });
         setError(
           tr(
             "Les exclusions de saga n’ont pas pu être chargées. Réessayez avec une connexion.",
           ),
         );
+      }
     });
     return () => c.abort();
   }, [sagasKey, account]);

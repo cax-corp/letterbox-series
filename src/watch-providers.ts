@@ -13,7 +13,20 @@ export type WatchOffers = {
 };
 export const offerKinds = ["flatrate", "free", "ads", "rent", "buy"] as const;
 const cache = new Map<string, { at: number; data: unknown }>();
+const MAX_CACHE_ENTRIES = 200;
 const HOUR = 3600000;
+function pruneCache() {
+  const now = Date.now();
+  for (const [key, value] of cache) {
+    const ttl = key.startsWith("providers:") ? 24 * HOUR : 6 * HOUR;
+    if (now - value.at >= ttl) cache.delete(key);
+  }
+  while (cache.size > MAX_CACHE_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+}
 function fromProvider(p: any): Provider | null {
   return Number.isSafeInteger(p?.provider_id) &&
     p.provider_id > 0 &&
@@ -40,7 +53,12 @@ function providers(rows: unknown): Provider[] {
 function remembered<T>(key: string, ttl: number): T | null {
   const v = cache.get(key);
   if (v && Date.now() - v.at < ttl) return v.data as T;
+  if (v) cache.delete(key);
   return null;
+}
+function remember<T>(key: string, data: T) {
+  pruneCache();
+  cache.set(key, { at: Date.now(), data });
 }
 export async function providerCatalog(
   country: string,
@@ -60,7 +78,7 @@ export async function providerCatalog(
   const data = [...result.values()].sort((a, b) =>
     a.name.localeCompare(b.name),
   );
-  cache.set(key, { at: Date.now(), data });
+  remember(key, data);
   return data;
 }
 export async function watchOffers(
@@ -105,6 +123,6 @@ export async function watchOffers(
     buy: providers(region?.buy),
     checkedAt: Date.now(),
   };
-  cache.set(key, { at: Date.now(), data });
+  remember(key, data);
   return data;
 }

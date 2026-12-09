@@ -167,16 +167,26 @@ export async function syncAccountState(
         signal: controller.signal,
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
-      const result = await response.json();
+      // Read the body only when it is JSON: a proxy error page (or an
+      // empty body) must not mask the friendly error message below.
+      const contentType = response.headers.get("content-type") || "";
+      let result: any = null;
+      if (contentType.includes("application/json")) {
+        try {
+          result = await response.json();
+        } catch {
+          result = null;
+        }
+      }
       if (!response.ok)
         throw new Error(
-          result.code === "42P01" ||
-            result.code === "PGRST205" ||
-            result.code === "PGRST202"
+          result?.code === "42P01" ||
+            result?.code === "PGRST205" ||
+            result?.code === "PGRST202"
             ? tr(
                 "La synchronisation des réglages nécessite la mise à jour Supabase fournie avec Vela.",
               )
-            : result.message ||
+            : result?.message ||
                 tr("Synchronisation des réglages indisponible."),
         );
       if (!Array.isArray(result))

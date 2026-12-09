@@ -357,7 +357,7 @@ export async function movies(
       term ? { query: term, include_adult: "false", page: 1 } : { page: 1 },
       signal,
     );
-    return d.results.map((x: any) => fromTmdb(x, "movie"));
+    return (d.results || []).map((x: any) => fromTmdb(x, "movie"));
   }
   return legacyMovies(term || "science fiction", signal);
 }
@@ -371,7 +371,7 @@ export async function series(
       term ? { query: term, include_adult: "false", page: 1 } : { page: 1 },
       signal,
     );
-    return d.results.map((x: any) => fromTmdb(x, "series"));
+    return (d.results || []).map((x: any) => fromTmdb(x, "series"));
   }
   return legacySeries(term, signal);
 }
@@ -404,7 +404,7 @@ export async function searchCatalog(
         signal,
       );
       return {
-        results: d.results.map((x: any) => fromTmdb(x, k)),
+        results: (d.results || []).map((x: any) => fromTmdb(x, k)),
         total: d.total_results || 0,
         pages: Math.min(d.total_pages || 0, 500),
       };
@@ -619,8 +619,12 @@ export async function relatedMoviesPage(
         [t.name, t.original || ""].some((n) => norm(n) === norm(seed.name)) &&
         (!seed.year || t.year === seed.year),
     );
-    if (exact.length !== 1) return { results: [], hasMore: false };
-    resolved = exact[0];
+    if (!exact.length) return { results: [], hasMore: false };
+    // Several exact matches (remakes, homonyms): keep the most popular
+    // one instead of dropping the whole seed.
+    resolved = [...exact].sort(
+      (a, b) => (b.voteCount ?? 0) - (a.voteCount ?? 0),
+    )[0];
     resolvedSeeds.set(key, resolved);
   }
   const d = await tmdbRequest(
