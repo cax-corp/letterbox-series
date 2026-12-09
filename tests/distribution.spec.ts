@@ -43,7 +43,7 @@ test("migration Android : les anciennes installations ne reçoivent pas le nouve
     page.getByText(/Une désinstallation efface les données locales/),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Télécharger Vela 2.11.0", exact: true }),
+    page.getByRole("link", { name: "Télécharger Vela 2.11.1", exact: true }),
   ).toHaveAttribute("href", "downloads/" + stable.apk);
 });
 test("signature de distribution : refus du mauvais certificat, de plusieurs signataires et d’une vérification APK échouée", async () => {
